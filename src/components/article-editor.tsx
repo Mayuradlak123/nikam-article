@@ -1,10 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { Eye, Save, Send, Trash2 } from "lucide-react";
+import { ChangeEvent, FormEvent, useRef, useState } from "react";
+import { ImagePlus, Loader2, Save, Send, Trash2 } from "lucide-react";
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { CURATED_COVERS, estimateReadingTime, slugify } from "@/lib/utils";
 
 interface CategoryOption {
@@ -31,23 +30,54 @@ interface ArticleEditorProps {
 
 export function ArticleEditor({ categories, mode, initial }: ArticleEditorProps) {
   const router = useRouter();
+  const coverFileRef = useRef<HTMLInputElement | null>(null);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [excerpt, setExcerpt] = useState(initial?.excerpt ?? "");
   const [content, setContent] = useState(
     initial?.content ??
-      `## Introduction\n\nSummarize the statutory update, notification, or practical CA issue here.\n\n### Key Takeaways\n\n- Point one\n- Point two\n\n> Practical compliance tip for finance teams.`
+      `<h2>Introduction</h2><p>Summarize the statutory update, notification, or practical CA issue here.</p><h3>Key Takeaways</h3><ul><li>Point one</li><li>Point two</li></ul><blockquote><p>Practical compliance tip for finance teams.</p></blockquote>`
   );
   const [coverImage, setCoverImage] = useState(initial?.coverImage ?? "/images/hero-desk.jpg");
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverError, setCoverError] = useState("");
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? categories[0]?.id ?? "");
   const [tagsInput, setTagsInput] = useState((initial?.tags ?? []).join(", "));
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED" | "ARCHIVED">(
     initial?.status ?? "DRAFT"
   );
   const [featured, setFeatured] = useState(initial?.featured ?? false);
-  const [previewMode, setPreviewMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  async function handleCoverUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    setCoverError("");
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "covers");
+
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCoverError(data.error || "Cover upload failed.");
+        return;
+      }
+      setCoverImage(data.url);
+    } catch {
+      setCoverError("Network error uploading cover image.");
+    } finally {
+      setUploadingCover(false);
+      if (coverFileRef.current) coverFileRef.current.value = "";
+    }
+  }
 
   async function submitArticle(targetStatus?: "DRAFT" | "PUBLISHED" | "ARCHIVED") {
     setSaving(true);
@@ -122,7 +152,7 @@ export function ArticleEditor({ categories, mode, initial }: ArticleEditorProps)
             {mode === "edit" ? "Edit Article" : "Compose New Article"}
           </h1>
           <p className="mt-1 text-xs text-ink-muted">
-            Estimated reading time: {readMins} min &middot; Supports full Markdown &amp; tables
+            Rich WYSIWYG Editor &middot; {readMins} min read &middot; Images upload to Vercel Blob
           </p>
         </div>
 
@@ -201,33 +231,11 @@ export function ArticleEditor({ categories, mode, initial }: ArticleEditorProps)
             />
           </div>
 
-          <div className="border border-rule-strong bg-surface">
-            <div className="flex items-center justify-between border-b border-rule px-4 py-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                Article Body (Markdown)
-              </span>
-              <button
-                type="button"
-                onClick={() => setPreviewMode((p) => !p)}
-                className="inline-flex items-center gap-1.5 border border-rule px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-ink"
-              >
-                <Eye className="h-3.5 w-3.5" />
-                {previewMode ? "Edit Markdown" : "Live Preview"}
-              </button>
-            </div>
-            {previewMode ? (
-              <div className="article-prose min-h-[420px] p-6">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
-              </div>
-            ) : (
-              <textarea
-                rows={18}
-                required
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="w-full resize-y bg-surface p-4 font-mono text-sm leading-relaxed text-ink focus:outline-none"
-              />
-            )}
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-ink">
+              Article Body
+            </label>
+            <RichTextEditor value={content} onChange={setContent} />
           </div>
         </div>
 
@@ -313,7 +321,7 @@ export function ArticleEditor({ categories, mode, initial }: ArticleEditorProps)
 
           <div className="space-y-3 border border-rule bg-surface p-5">
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-              Cover Photography
+              Cover Image (Vercel Blob)
             </h2>
             {coverImage && (
               <img
@@ -322,13 +330,40 @@ export function ArticleEditor({ categories, mode, initial }: ArticleEditorProps)
                 className="aspect-[16/9] w-full object-cover"
               />
             )}
+
+            <button
+              type="button"
+              disabled={uploadingCover}
+              onClick={() => coverFileRef.current?.click()}
+              className="inline-flex w-full items-center justify-center gap-2 border border-dashed border-accent bg-accent-soft px-3 py-2.5 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white disabled:opacity-60"
+            >
+              {uploadingCover ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ImagePlus className="h-4 w-4" />
+              )}
+              {uploadingCover ? "Uploading to Vercel Blob..." : "Upload Cover Image"}
+            </button>
+            <input
+              ref={coverFileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+              onChange={handleCoverUpload}
+              className="hidden"
+            />
+            {coverError && (
+              <p className="text-xs text-danger">{coverError}</p>
+            )}
+
             <input
               type="text"
               value={coverImage}
               onChange={(e) => setCoverImage(e.target.value)}
-              placeholder="/images/gst-guide.jpg or https://..."
+              placeholder="Or paste image URL..."
               className="w-full border border-rule-strong bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
             />
+
+            <p className="pt-1 text-[11px] font-medium text-ink-muted">Quick editorial presets:</p>
             <div className="grid grid-cols-2 gap-1.5">
               {CURATED_COVERS.map((preset) => (
                 <button

@@ -7,6 +7,7 @@ import { slugify, type TocHeading } from "@/lib/utils";
 
 interface ArticleReaderProps {
   content: string;
+  isHtml?: boolean;
   headings: TocHeading[];
 }
 
@@ -20,7 +21,7 @@ function nodeToText(node: React.ReactNode): string {
   return "";
 }
 
-export function ArticleReader({ content, headings }: ArticleReaderProps) {
+export function ArticleReader({ content, isHtml = false, headings }: ArticleReaderProps) {
   const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">("md");
   const [progress, setProgress] = useState(0);
 
@@ -77,23 +78,30 @@ export function ArticleReader({ content, headings }: ArticleReaderProps) {
             </div>
           </div>
 
-          <div className={`article-prose ${sizeClass}`}>
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                h2: ({ children }) => {
-                  const id = slugify(nodeToText(children));
-                  return <h2 id={id}>{children}</h2>;
-                },
-                h3: ({ children }) => {
-                  const id = slugify(nodeToText(children));
-                  return <h3 id={id}>{children}</h3>;
-                },
-              }}
-            >
-              {content}
-            </ReactMarkdown>
-          </div>
+          {isHtml ? (
+            <div
+              className={`article-prose ${sizeClass}`}
+              dangerouslySetInnerHTML={{ __html: content }}
+            />
+          ) : (
+            <div className={`article-prose ${sizeClass}`}>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  h2: ({ children }) => {
+                    const id = slugify(nodeToText(children));
+                    return <h2 id={id}>{children}</h2>;
+                  },
+                  h3: ({ children }) => {
+                    const id = slugify(nodeToText(children));
+                    return <h3 id={id}>{children}</h3>;
+                  },
+                }}
+              >
+                {content}
+              </ReactMarkdown>
+            </div>
+          )}
         </div>
 
         {/* Sticky Table of Contents */}

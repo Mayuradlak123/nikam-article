@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get("next") || "/";
+  const nextUrl = searchParams.get("next") || "/admin";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,11 +34,7 @@ function LoginForm() {
         return;
       }
 
-      if (data.user?.role === "ADMIN" && nextUrl === "/") {
-        router.push("/admin");
-      } else {
-        router.push(nextUrl);
-      }
+      router.push(data.user?.role === "ADMIN" ? nextUrl : "/");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -53,16 +49,17 @@ function LoginForm() {
         <span className="mx-auto flex h-10 w-10 items-center justify-center bg-accent font-serif text-xl font-semibold text-white">
           N
         </span>
-        <h1 className="font-serif text-3xl font-medium text-ink">Sign In</h1>
-        <p className="text-xs text-ink-secondary">
-          Access your reading list or sign in to the editorial admin portal.
+        <h1 className="font-serif text-3xl font-medium text-ink">Admin Sign In</h1>
+        <p className="text-xs leading-relaxed text-ink-secondary">
+          Editorial portal for publishing articles and managing media. Readers can browse all CA
+          articles openly without an account.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-ink">
-            Email Address
+            Admin Email
           </label>
           <input
             id="login-email"
@@ -71,7 +68,7 @@ function LoginForm() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@nikamarticles.in"
+            placeholder="admin@nikamarticles.in"
             className="w-full border border-rule-strong bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
           />
         </div>
@@ -87,7 +84,7 @@ function LoginForm() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
+            placeholder="Enter admin password"
             className="w-full border border-rule-strong bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
           />
         </div>
@@ -104,14 +101,14 @@ function LoginForm() {
           className="inline-flex w-full items-center justify-center gap-2 bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
         >
           <Lock className="h-4 w-4" />
-          {loading ? "Signing in..." : "Sign In"}
+          {loading ? "Signing in..." : "Sign In to Admin"}
         </button>
       </form>
 
       <div className="mt-6 border-t border-rule pt-5 text-center text-xs text-ink-secondary">
-        New to Nikam Articles?{" "}
-        <Link href="/register" className="inline-flex items-center gap-0.5 font-medium text-accent hover:underline">
-          Create a reader account <ArrowRight className="h-3 w-3" />
+        <Link href="/" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to open articles
         </Link>
       </div>
     </div>

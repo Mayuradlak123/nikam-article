@@ -1,27 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
   Bookmark,
   Download,
-  LogOut,
   Menu,
   Search,
   ShieldCheck,
-  User,
   X,
 } from "lucide-react";
 import { usePwa } from "@/components/pwa-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-
-interface NavUser {
-  userId: string;
-  name: string;
-  email: string;
-  role: "ADMIN" | "USER";
-}
 
 const NAV_LINKS = [
   { href: "/articles", label: "Articles" },
@@ -34,9 +25,8 @@ const NAV_LINKS = [
 
 function SiteHeaderInner() {
   const pathname = usePathname();
-  const router = useRouter();
   const { canInstall, promptInstall } = usePwa();
-  const [user, setUser] = useState<NavUser | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -44,19 +34,13 @@ function SiteHeaderInner() {
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : { user: null }))
       .then((data) => {
-        if (active) setUser(data.user ?? null);
+        if (active) setIsAdmin(data.user?.role === "ADMIN");
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, [pathname]);
-
-  async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setUser(null);
-    router.refresh();
-  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-canvas/95 backdrop-blur-sm">
@@ -92,9 +76,7 @@ function SiteHeaderInner() {
                 key={link.href}
                 href={link.href}
                 className={`text-[13px] font-medium transition-colors ${
-                  isActive
-                    ? "text-accent"
-                    : "text-ink-secondary hover:text-ink"
+                  isActive ? "text-accent" : "text-ink-secondary hover:text-ink"
                 }`}
               >
                 {link.label}
@@ -103,7 +85,7 @@ function SiteHeaderInner() {
           })}
         </nav>
 
-        {/* Utility Actions */}
+        {/* Utility Actions (Open Reader — No Sign In Required) */}
         <div className="flex items-center gap-2">
           <Link
             href="/articles"
@@ -114,8 +96,8 @@ function SiteHeaderInner() {
           </Link>
           <Link
             href="/bookmarks"
-            aria-label="Saved articles"
-            title="Reading list"
+            aria-label="Saved reading list"
+            title="Reading list (saved on this device)"
             className="hidden h-8 w-8 items-center justify-center border border-rule text-ink-secondary transition-colors hover:border-rule-strong hover:text-ink sm:inline-flex"
           >
             <Bookmark className="h-3.5 w-3.5" />
@@ -133,34 +115,13 @@ function SiteHeaderInner() {
             </button>
           )}
 
-          {user ? (
-            <div className="hidden items-center gap-2 sm:flex">
-              {user.role === "ADMIN" && (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Admin
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={handleLogout}
-                title={`Signed in as ${user.name} — Click to sign out`}
-                className="inline-flex h-8 items-center gap-1.5 border border-rule px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-rule-strong hover:text-ink"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="max-w-[90px] truncate">{user.name.split(" ")[0]}</span>
-              </button>
-            </div>
-          ) : (
+          {isAdmin && (
             <Link
-              href="/login"
-              className="hidden items-center gap-1.5 bg-ink px-3 py-1.5 text-xs font-medium text-canvas transition-opacity hover:opacity-90 sm:inline-flex"
+              href="/admin"
+              className="hidden items-center gap-1.5 bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover sm:inline-flex"
             >
-              <User className="h-3.5 w-3.5" />
-              Sign In
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Admin
             </Link>
           )}
 
@@ -196,7 +157,7 @@ function SiteHeaderInner() {
             >
               Reading List
             </Link>
-            {user?.role === "ADMIN" && (
+            {isAdmin && (
               <Link
                 href="/admin"
                 onClick={() => setMobileOpen(false)}
@@ -206,48 +167,16 @@ function SiteHeaderInner() {
                 Admin Dashboard
               </Link>
             )}
-            <div className="flex items-center gap-2 pt-2">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    handleLogout();
-                  }}
-                  className="inline-flex items-center gap-1.5 border border-rule px-3 py-2 text-xs font-medium text-ink"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Sign out ({user.name.split(" ")[0]})
-                </button>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="bg-ink px-4 py-2 text-xs font-medium text-canvas"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/register"
-                    onClick={() => setMobileOpen(false)}
-                    className="border border-rule px-4 py-2 text-xs font-medium text-ink"
-                  >
-                    Create Account
-                  </Link>
-                </>
-              )}
-              {canInstall && (
-                <button
-                  type="button"
-                  onClick={promptInstall}
-                  className="inline-flex items-center gap-1.5 bg-accent px-3 py-2 text-xs font-medium text-white"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Install App
-                </button>
-              )}
-            </div>
+            {canInstall && (
+              <button
+                type="button"
+                onClick={promptInstall}
+                className="inline-flex w-fit items-center gap-1.5 bg-accent px-3 py-2 text-xs font-medium text-white"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Install App
+              </button>
+            )}
           </nav>
         </div>
       )}

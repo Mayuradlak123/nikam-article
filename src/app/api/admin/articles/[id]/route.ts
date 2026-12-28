@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
+import { isHtmlContent, sanitizeRichHtml } from "@/lib/sanitize";
 import { estimateReadingTime, slugify } from "@/lib/utils";
 import { articleSchema } from "@/lib/validation";
 
@@ -89,18 +90,22 @@ export async function PATCH(
       tagConnects.push({ id: tag.id });
     }
 
+    const safeContent = isHtmlContent(data.content)
+      ? sanitizeRichHtml(data.content)
+      : data.content;
+
     const updated = await prisma.article.update({
       where: { id },
       data: {
         title: data.title,
         slug: finalSlug,
         excerpt: data.excerpt,
-        content: data.content,
+        content: safeContent,
         coverImage: data.coverImage || null,
         categoryId: data.categoryId,
         status: data.status,
         featured: data.featured,
-        readingTimeMinutes: estimateReadingTime(data.content),
+        readingTimeMinutes: estimateReadingTime(safeContent),
         publishedAt:
           data.status === "PUBLISHED"
             ? existing.publishedAt ?? new Date()

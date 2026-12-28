@@ -10,11 +10,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getArticleBySlug, getRelatedArticles } from "@/lib/data";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
+import { addHeadingIds, isHtmlContent, sanitizeRichHtml } from "@/lib/sanitize";
 import {
   extractHeadings,
   formatArticleDate,
   formatCompactNumber,
   getInitials,
+  slugify,
 } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -53,7 +55,11 @@ async function ArticleBody({ params }: { params: Promise<{ slug: string }> }) {
       .catch(() => {});
   }
 
-  const headings = extractHeadings(article.content);
+  const htmlMode = isHtmlContent(article.content);
+  const renderedContent = htmlMode
+    ? addHeadingIds(sanitizeRichHtml(article.content), slugify)
+    : article.content;
+  const headings = extractHeadings(renderedContent);
   const related = await getRelatedArticles(article.slug, article.category.slug, 3);
 
   return (
@@ -130,9 +136,9 @@ async function ArticleBody({ params }: { params: Promise<{ slug: string }> }) {
         </figure>
       )}
 
-      {/* Markdown Body + Sticky TOC */}
+      {/* Rich HTML or Markdown Body + Sticky TOC */}
       <div className="mt-10">
-        <ArticleReader content={article.content} headings={headings} />
+        <ArticleReader content={renderedContent} isHtml={htmlMode} headings={headings} />
       </div>
 
       {/* Tags */}

@@ -5,6 +5,16 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   images: {
     unoptimized: true,
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
+      },
+      {
+        protocol: "https",
+        hostname: "public.blob.vercel-storage.com",
+      },
+    ],
   },
   turbopack: {
     rules: {

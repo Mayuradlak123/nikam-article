@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Bookmark, Heart, Share2, Check } from "lucide-react";
 
 const STORAGE_KEY = "nikam_saved_slugs";
+const LIKED_KEY = "nikam_liked_slugs";
 
 export function readLocalBookmarks(): string[] {
   try {
@@ -22,6 +23,23 @@ export function writeLocalBookmarks(slugs: string[]) {
   } catch {}
 }
 
+function readLikedSlugs(): string[] {
+  try {
+    const raw = localStorage.getItem(LIKED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLikedSlugs(slugs: string[]) {
+  try {
+    localStorage.setItem(LIKED_KEY, JSON.stringify(Array.from(new Set(slugs))));
+  } catch {}
+}
+
 interface ArticleEngagementProps {
   slug: string;
   title: string;
@@ -36,17 +54,14 @@ export function ArticleEngagement({ slug, title, initialLikes }: ArticleEngageme
 
   useEffect(() => {
     setSaved(readLocalBookmarks().includes(slug));
-    fetch("/api/bookmarks")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.slugs?.includes(slug)) {
-          setSaved(true);
-        }
-      })
-      .catch(() => {});
-  }, [slug]);
+    const alreadyLiked = readLikedSlugs().includes(slug);
+    setLiked(alreadyLiked);
+    if (alreadyLiked) {
+      setLikesCount(initialLikes + 1);
+    }
+  }, [slug, initialLikes]);
 
-  async function toggleBookmark() {
+  function toggleBookmark() {
     const next = !saved;
     setSaved(next);
 
@@ -56,40 +71,19 @@ export function ArticleEngagement({ slug, title, initialLikes }: ArticleEngageme
     } else {
       writeLocalBookmarks(local.filter((s) => s !== slug));
     }
-
-    try {
-      const res = await fetch(`/api/articles/${slug}/engage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "bookmark" }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSaved(Boolean(data.active));
-      }
-    } catch {}
   }
 
-  async function toggleLike() {
-    const res = await fetch(`/api/articles/${slug}/engage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "like" }),
-    }).catch(() => null);
+  function toggleLike() {
+    const next = !liked;
+    setLiked(next);
+    setLikesCount((c) => (next ? c + 1 : Math.max(0, c - 1)));
 
-    if (res && res.ok) {
-      const data = await res.json();
-      setLiked(Boolean(data.active));
-      if (typeof data.count === "number") setLikesCount(data.count);
-      return;
+    const list = readLikedSlugs();
+    if (next) {
+      writeLikedSlugs([slug, ...list]);
+    } else {
+      writeLikedSlugs(list.filter((s) => s !== slug));
     }
-
-    // Guest optimistic appreciation toggle
-    setLiked((prev) => {
-      const next = !prev;
-      setLikesCount((c) => (next ? c + 1 : Math.max(0, c - 1)));
-      return next;
-    });
   }
 
   async function handleShare() {

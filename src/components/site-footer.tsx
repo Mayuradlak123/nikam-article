@@ -15,8 +15,8 @@ export function SiteFooter() {
               </span>
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-ink-secondary">
-              Independent Chartered Accountancy commentary on Direct Taxation, GST compliance,
-              Statutory Audit, Corporate Law, and Financial Reporting for finance leaders and practitioners.
+              Open Chartered Accountancy commentary on Direct Taxation, GST compliance,
+              Statutory Audit, Corporate Law, and Financial Reporting — free to read with no account required.
             </p>
             <p className="text-xs text-ink-muted">
               Educational publication only. Not a substitute for formal professional or legal advice.
@@ -50,11 +50,9 @@ export function SiteFooter() {
 
           <div className="space-y-3 md:col-span-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-              Portals
+              Editorial
             </h3>
             <ul className="space-y-2 text-sm text-ink-secondary">
-              <li><Link href="/login" className="hover:text-accent">Reader Sign In</Link></li>
-              <li><Link href="/register" className="hover:text-accent">Create Reader Account</Link></li>
               <li><Link href="/admin" className="hover:text-accent">Admin Editorial Portal</Link></li>
             </ul>
           </div>
@@ -62,7 +60,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-rule pt-6 text-xs text-ink-muted sm:flex-row sm:items-center">
           <p>&copy; 2026 Nikam Articles. All rights reserved.</p>
-          <p>Installable Progressive Web App &middot; Crafted for focused reading</p>
+          <p>Open-access PWA &middot; Crafted for focused reading</p>
         </div>
       </div>
     </footer>

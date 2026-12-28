@@ -8,12 +8,13 @@ export function slugify(input: string): string {
     .slice(0, 90);
 }
 
-export function estimateReadingTime(markdown: string): number {
-  const words = markdown
+export function estimateReadingTime(content: string): number {
+  const plain = content
+    .replace(/<[^>]+>/g, " ")
     .replace(/[#*_`~>\-[\]()]/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
+    .replace(/\s+/g, " ")
+    .trim();
+  const words = plain ? plain.split(" ").filter(Boolean).length : 0;
   return Math.max(1, Math.ceil(words / 210));
 }
 
@@ -40,9 +41,26 @@ export interface TocHeading {
   level: 2 | 3;
 }
 
-export function extractHeadings(markdown: string): TocHeading[] {
+export function extractHeadings(content: string): TocHeading[] {
   const headings: TocHeading[] = [];
-  const lines = markdown.split("\n");
+
+  // Parse HTML headings (from Tiptap rich editor)
+  const htmlMatches = content.matchAll(/<(h[23])\b[^>]*>([\s\S]*?)<\/\1>/gi);
+  for (const match of htmlMatches) {
+    const level = match[1].toLowerCase() === "h2" ? 2 : 3;
+    const text = match[2]
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&nbsp;/g, " ")
+      .trim();
+    if (text) {
+      headings.push({ id: slugify(text), text, level });
+    }
+  }
+  if (headings.length > 0) return headings;
+
+  // Fallback: Parse Markdown headings (seeded articles)
+  const lines = content.split("\n");
   for (const rawLine of lines) {
     const line = rawLine.trim();
     const h2 = line.match(/^##\s+(.+)$/);
