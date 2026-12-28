@@ -1,4 +1,5 @@
 import Link from "next/link";
+import packageJson from "../../package.json";
 
 export function SiteFooter() {
   return (
@@ -60,7 +61,10 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-rule pt-6 text-xs text-ink-muted sm:flex-row sm:items-center">
           <p>&copy; 2026 Nikam Articles. All rights reserved.</p>
-          <p>Open-access PWA &middot; Crafted for focused reading</p>
+          <p>
+            Open-access PWA &middot; Crafted for focused reading &middot;{" "}
+            <span className="font-mono text-ink-secondary">v{packageJson.version}</span>
+          </p>
         </div>
       </div>
     </footer>
